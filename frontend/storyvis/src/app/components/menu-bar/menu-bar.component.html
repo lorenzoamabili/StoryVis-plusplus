@@ -19,6 +19,9 @@
       </button>
     </ng-container>
 
+    <input #fileInput type="file" accept=".nii,.nii.gz,.gz,.dcm,.dicom"
+      style="display:none" (change)="onFileSelected($event)" />
+
     <span class="toolbar-sep"></span>
 
     <!-- ── Window / Level ────────────────────────────────────────────────── -->
@@ -191,7 +194,7 @@
 
     <!-- Comparison sub-menu (advanced) -->
     <mat-menu #compareMenu="matMenu">
-      <button mat-menu-item *ngFor="let ds of dataSources" (click)="canvas.loadData(ds.url)">
+      <button mat-menu-item *ngFor="let ds of realDataSources" (click)="canvas.loadData(ds.url)">
         {{ ds.name }}
       </button>
     </mat-menu>

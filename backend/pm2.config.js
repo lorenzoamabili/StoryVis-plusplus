@@ -3,8 +3,11 @@ module.exports = {
     name: 'storyvis-backend',
     script: './server.js',
     node_args: '--no-deprecation',
-    instances: 'max',
-    exec_mode: 'cluster',
+    // Single instance only: backend/data/*.json is a flat-file store with no
+    // cross-process locking, so multiple cluster workers writing the same
+    // collection file concurrently would race and lose data.
+    instances: 1,
+    exec_mode: 'fork',
     watch: false,
     env: {
       NODE_ENV: 'development',

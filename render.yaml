@@ -10,13 +10,14 @@
         value: production
       - key: PORT
         value: 4000
-      - key: JWT_SECRET
-        sync: false
-      - key: MONGODB_URI
-        sync: false
       - key: CORS_ORIGIN
         value: https://storyvis.netlify.app,http://localhost:4200
       - key: OLLAMA_HOST
         sync: false
       - key: OLLAMA_MODEL
         value: llama3.2
+    # Saved graphs/stories/text reports are written to ./data/*.json on the
+    # backend's own filesystem (see backend/_helpers/fileStore.js). Render's
+    # default filesystem is ephemeral — it's wiped on every deploy/restart —
+    # so attach a persistent disk mounted at backend/data if you need this
+    # data to survive redeploys.

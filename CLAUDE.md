@@ -4,12 +4,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-### MongoDB (Docker — must be running first)
-```bash
-docker start storyvis-mongo
-# First time: docker run -d -p 27017:27017 --name storyvis-mongo mongo:6
-```
-
 ### Backend
 ```bash
 cd backend && node server.js   # port 4000
@@ -51,9 +45,11 @@ cd backend && npm install
 ## Architecture
 
 ### Backend (`backend/`)
-Express.js + MongoDB (Mongoose) + port 4000. Auth bypassed — `_helpers/jwt.js` is a passthrough. All routes open. Single `.env` at repo root.
+Express.js + port 4000. No auth layer at all — the `users/` module was removed. All routes open. Single `.env` at repo root.
 
-Route modules: `users/`, `provGraphs/`, `provGraphsStudy/`, `stories/`, `storiesStudy/`, `textReports/`, `textReportsStudy/`, `ai/ai.controller.js` (Ollama proxy, `OLLAMA_MODEL` env var, default `llama3.2`).
+Storage: flat JSON files under `backend/data/` (one file per collection), via `_helpers/fileStore.js` — no database server to install or run. Each service (`provenance.service.js`, `story.service.js`, etc.) is a thin wrapper around `fileStore.{create,getAll,getById,deleteById}`.
+
+Route modules: `provGraphs/`, `provGraphsStudy/`, `stories/`, `storiesStudy/`, `textReports/`, `textReportsStudy/`, `ai/ai.controller.js` (Ollama proxy, `OLLAMA_MODEL` env var, default `llama3.2`). The `*Study` variants are live — `menu-bar.component.ts`'s `saveSession()` POSTs to all three on every "Save session" click; don't assume they're unused just because the frontend doesn't expose a read/list UI for them.
 
 ### Frontend (`frontend/`)
 Yarn workspace. Main app: `storyvis/` (Angular 10). Local libs: `provenance-core`, `provenance-tree-visualization-grouping`, `slide-deck-visualization`.
@@ -99,32 +95,29 @@ shared/_services/
 ```
 
 ## Feature Status
-- **Auth**: Removed. UUID sessions. — ✅
-- **Provenance tree**: Empty state; nodeAdded CD; rewire on graph reset; listener cleanup on rewire. — ✅
+- **Auth**: Fully removed (no `users/` module, no login/register pages, no guard/interceptor). UUID sessions. — ✅
+- **Storage**: MongoDB removed entirely; flat JSON files via `_helpers/fileStore.js`. — ✅
+- **Provenance tree / undo-redo**: Was silently broken from cold load — `ComparisonComponent` (always instantiated, even with comparison mode off) and `BrainvisCanvasComponent` both wrote to one shared `Settings._canvas` slot, so primary-canvas events dispatched to an object nobody listened on. Fixed by having each component reclaim `_canvas = this` at the top of its own `ngOnInit`. — ✅
+- **Undo/Redo**: Ctrl+Z/Ctrl+Y now actually wired (were advertised in the shortcuts dialog but never handled); success/failure now checked against `graph.current.id`, not the traverser's return value (which is `undefined` on success too). — ✅
+- **Reflections**: Ctrl+Enter submit now wired on the textarea (was missing; `AnnotationDialogComponent` had it, `QuickReflectionDialogComponent` didn't). — ✅
 - **Story deck**: Proper service wiring; setDeck() re-registers handlers; annotation persistence fixed. — ✅
 - **SPA refactor**: All window globals removed; lib↔Angular via `storyVisBridge` singleton. — ✅
-- **Undo/Redo**: Snackbar feedback + SessionState sync after traversal. — ✅
-- **AI assistant**: 30s timeout; session context (dataset/slices/W-L/currentNode/nodeCount/slideCount). — ✅
+- **AI assistant**: session context (dataset/slices/W-L/currentNode/nodeCount/slideCount). — ✅
 - **Bookmarks + Reflections**: Material dialogs; localStorage persisted; navigateTo() works. — ✅
-- **Load UI**: Save/load graphs+stories in more-menu (no Advanced Mode required). — ✅
+- **Load UI**: Save/load graphs+stories in more-menu. "Load Saved Analysis" passes a list-row (missing `serializedGraph`, excluded for payload size) straight to `loadGraph()` — fetch-by-id before loading is still a known gap, not yet fixed.
 - **Dataset switch warning**: ConfirmDialog before reset; selector reverts on cancel. — ✅
-- **Cine**: Loop toggle (loop/stop-at-end); stops on loadData to prevent stackHelper race. — ✅
 - **Provenance registry**: Correct action names; getFunctionByName error-safe; acceptActions race fixed; registryComparison populated. — ✅
 - **Tests**: Karma + ChromeHeadless; 12 provenance graph node tests pass. — ✅
 - **Build**: Zero errors/warnings. Production exit 0. — ✅
-- **Deployment**: `netlify.toml` fixed; `render.yaml` created. — ✅
 
 ## Local Dev Notes
-- Docker Desktop must be running before `docker start storyvis-mongo`
-- `.env` for local: set `MONGODB_URI=mongodb://localhost:27017/storyvis`, `CORS_ORIGIN=http://localhost:4200`
-- `.env` for production: Atlas URI with real password; never commit password to repo
-
-## Session Log
-Last session: `.claude/sessions/2026-07-03.md`
+- No database to start — `backend/data/*.json` is created on first write.
+- `.env` for local: `CORS_ORIGIN=http://localhost:4200` (see `.env.example` for the full list).
+- Node 22+ required for the backend — earlier backend crashed on boot under Node 26 due to an old `jsonwebtoken` transitive dep; that's gone now that auth is removed.
 
 ## Next Steps
-1. End-to-end test with Docker stack — verify story deck save/restore with annotations, undo/redo SessionState sync, dataset switch confirm flow
-2. Set Atlas password + Render/Netlify env vars for cloud deployment (`CORS_ORIGIN=https://storyvis.netlify.app,http://localhost:4200`)
-3. Test comparison mode — `registryComparison` now populated; verify copyNodes/transferring work
-4. Consider lazy-loading AMI.js / Three.js (reduce 2.8MB bundle)
-5. Add provenance node count / slide count display in UI so users know their progress
+1. Fix "Load Saved Analysis": `menu-bar.component.ts`'s `loadGraph(g)` should fetch the full document (`userService.getByIdGraphs(g.id)`) before calling `provenance.loadGraph()`, since the list row has `serializedGraph` stripped.
+2. Re-verify Story Deck, AI assistant panel, and dataset-switch flow live in-browser (last session's Chrome extension disconnected before these could be re-checked after the provenance-tracking fix).
+3. Decide on local dataset-file upload (recommended direction, not yet implemented): add a file picker to the Dataset dropdown that loads a NIfTI/DICOM file straight from the user's disk, client-side only, no backend persistence.
+4. Test comparison mode end-to-end now that the `_canvas` ownership bug is fixed — verify copyNodes/transferring work.
+5. Consider lazy-loading AMI.js / Three.js (reduce 2.8MB bundle).

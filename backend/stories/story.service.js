@@ -1,22 +1,20 @@
-const db = require('_helpers/db');
-const Story = db.Story;
+const store = require('_helpers/fileStore');
+const COLLECTION = 'stories';
 
 module.exports = { getAll, getById, create, delete: _delete };
 
 async function create(story) {
-    const saved = new Story(story);
-    await saved.save();
+    await store.create(COLLECTION, story);
 }
 
 async function getAll({ limit = 100, skip = 0, IDcreator } = {}) {
-    const filter = IDcreator ? { IDcreator } : {};
-    return await Story.find(filter).sort({ createdDate: -1 }).skip(skip).limit(limit);
+    return store.getAll(COLLECTION, { limit, skip, IDcreator });
 }
 
 async function getById(id) {
-    return await Story.findById(id);
+    return store.getById(COLLECTION, id);
 }
 
 async function _delete(id) {
-    await Story.findByIdAndDelete(id);
+    await store.deleteById(COLLECTION, id);
 }

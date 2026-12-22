@@ -160,6 +160,10 @@ export class ComparisonComponent extends THREE.EventDispatcher implements OnInit
   }
 
   ngOnInit() {
+    // Reclaim ownership of the shared Settings._canvas slot: BrainvisCanvasComponent's
+    // constructor writes the same slot and may run after ours, otherwise these
+    // renderers would permanently bind their provenance dispatch to the wrong canvas.
+    this.settings._canvas = this;
     this._comparisonRenderer2D2 = new Renderer2D(this.comparisonViews[0]);
     this._comparisonRenderer3D2 = new Renderer3D(this.comparisonViews[1]);
     this._comparisonRenderer2D2.init();

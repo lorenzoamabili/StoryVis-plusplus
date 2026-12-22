@@ -357,6 +357,10 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
     } else if (!ctrl && event.key === '?') {
       event.preventDefault();
       this._dialog.open(KeyboardShortcutsDialogComponent, { width: '520px', autoFocus: false });
+    } else if (ctrl && (event.key === 'z' || event.key === 'Z')) {
+      event.preventDefault(); this.undoStep();
+    } else if (ctrl && (event.key === 'y' || event.key === 'Y')) {
+      event.preventDefault(); this.redoStep();
     }
   }
 
@@ -379,7 +383,7 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
     }, 300);
   }
 
-  undoStep() {
+  async undoStep() {
     if (!this.provenance.traverser) { return; }
     const current: any = this.provenance.graph?.current;
     if (!current || !current.parent) {
@@ -387,12 +391,21 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
       return;
     }
     const label = current.label || current.action?.do || 'action';
-    this.provenance.traverser.toStateNode(current.parent.id, 0);
-    this._snack.open(`Undid: ${label}`, '', { duration: 2000 });
-    this._syncSessionSlices();
+    const targetId = current.parent.id;
+    try {
+      await this.provenance.traverser.toStateNode(targetId, 0);
+      if (this.provenance.graph?.current?.id !== targetId) {
+        this._snack.open('Undo failed: invalid traversal', '', { duration: 2000 });
+        return;
+      }
+      this._snack.open(`Undid: ${label}`, '', { duration: 2000 });
+      this._syncSessionSlices();
+    } catch (err) {
+      this._snack.open('Undo failed', '', { duration: 2000 });
+    }
   }
 
-  redoStep() {
+  async redoStep() {
     if (!this.provenance.traverser) { return; }
     const current: any = this.provenance.graph?.current;
     if (!current || !current.children || current.children.length === 0) {
@@ -401,9 +414,18 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
     }
     const next: any = current.children[0];
     const label = next.label || next.action?.do || 'action';
-    this.provenance.traverser.toStateNode(next.id, 0);
-    this._snack.open(`Redid: ${label}`, '', { duration: 2000 });
-    this._syncSessionSlices();
+    const targetId = next.id;
+    try {
+      await this.provenance.traverser.toStateNode(targetId, 0);
+      if (this.provenance.graph?.current?.id !== targetId) {
+        this._snack.open('Redo failed: invalid traversal', '', { duration: 2000 });
+        return;
+      }
+      this._snack.open(`Redid: ${label}`, '', { duration: 2000 });
+      this._syncSessionSlices();
+    } catch (err) {
+      this._snack.open('Redo failed', '', { duration: 2000 });
+    }
   }
 
   private _quickBookmark() {
@@ -462,6 +484,12 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
   }
 
   ngOnInit() {
+    // Reclaim ownership of the shared Settings._canvas slot: ComparisonComponent's
+    // constructor (always instantiated, even with comparison mode off — see
+    // exploration.component.html) writes the same slot and may run after ours,
+    // otherwise every AMIRenderer below would permanently bind to the wrong canvas.
+    this.settings._canvas = this;
+
     this._axialRenderer = new Renderer2D(this.views[0]);
     this._perspectiveRenderer = new Renderer3D(this.views[1]);
     this._coronalRenderer = new Renderer2D(this.views[2]);
@@ -1564,6 +1592,11 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
       this.settings.canvasComparison._comparisonRenderer2D2.stackHelper.slice._stack._windowCenter = this._axialRenderer.stackHelper.slice._stack._windowCenter;
       this.settings.canvasComparison._comparisonRenderer2D2.stackHelper.index = this._axialRenderer.stackHelper.index;
     }
+
+    this._sessionState.setWindowLevel(
+      this._axialRenderer.stackHelper.slice._stack._windowWidth,
+      this._axialRenderer.stackHelper.slice._stack._windowCenter
+    );
 
     this.onAxialChanged();
     this.onCoronalChanged();

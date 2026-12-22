@@ -1,4 +1,0 @@
-﻿{
-    "connectionString": "mongodb://localhost:27017/storyvis",
-    "secret": "change-me-via-JWT_SECRET-env-var"
-}

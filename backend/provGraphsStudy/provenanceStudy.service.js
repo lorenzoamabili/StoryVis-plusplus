@@ -1,22 +1,20 @@
-const db = require('_helpers/db');
-const ProvenanceStudy = db.ProvenanceStudy;
+const store = require('_helpers/fileStore');
+const COLLECTION = 'provGraphsStudy';
 
 module.exports = { getAll, getById, create, delete: _delete };
 
 async function create(provenance) {
-    const saved = new ProvenanceStudy(provenance);
-    await saved.save();
+    await store.create(COLLECTION, provenance);
 }
 
 async function getAll({ limit = 100, skip = 0, IDcreator } = {}) {
-    const filter = IDcreator ? { IDcreator } : {};
-    return await ProvenanceStudy.find(filter).select('-serializedGraph').sort({ createdDate: -1 }).skip(skip).limit(limit);
+    return store.getAll(COLLECTION, { limit, skip, IDcreator, exclude: ['serializedGraph'] });
 }
 
 async function getById(id) {
-    return await ProvenanceStudy.findById(id);
+    return store.getById(COLLECTION, id);
 }
 
 async function _delete(id) {
-    await ProvenanceStudy.findByIdAndDelete(id);
+    await store.deleteById(COLLECTION, id);
 }

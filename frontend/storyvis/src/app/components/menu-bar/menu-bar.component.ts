@@ -24,6 +24,7 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() IDcreator: string;
   @Input() studyStarted: boolean;
   @ViewChild('toolbarRow') toolbarRow: ElementRef<HTMLElement>;
+  @ViewChild('fileInput') fileInputRef: ElementRef<HTMLInputElement>;
   public now: string;
   public settings = Settings.getInstance(this);
   private _clockInterval: any;
@@ -37,8 +38,12 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
   public dataSources = [
     { name: 'Chest CT',  url: 'https://rawcdn.githack.com/lorenzoamabili/DICOMdata/1596c8cf93a5505166375daf67c9d450e0f3bbda/data/prova1.nii.gz' },
     { name: 'Brain MRI', url: 'https://rawcdn.githack.com/VisualStorytelling/data/94dd382a51958824eb6bf4cf529f5b7bce383f99/fnndsc/adi_brain.nii.gz' },
+    { name: 'Upload file…', url: '__upload__' },
     { name: 'Custom URL…', url: '__custom__' }
   ];
+
+  /** dataSources minus the action-trigger entries ('__upload__', '__custom__') — actual loadable datasets only. */
+  get realDataSources() { return this.dataSources.filter(d => !d.url.startsWith('__')); }
 
   public selectedDataUrl: string = this.dataSources[0].url;
   private _lastLoadedUrl: string = this.dataSources[0].url;
@@ -46,6 +51,7 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
   public customUrl: string = '';
   public showCustomInput: boolean = false;
   public saving = false;
+  private _lastObjectUrl: string | null = null;
 
   constructor(
     public userService: UserService,
@@ -77,7 +83,15 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   load() { this._loadSavedData(); }
 
-  loadGraph(graph: any) { this.provenance.loadGraph(graph); }
+  loadGraph(graph: any) {
+    // The list row has `serializedGraph` stripped (excluded from getAll for payload
+    // size) — fetch the full document by id before handing it to loadGraph().
+    const id = graph._id || graph.id;
+    this.userService.getByIdGraphs(id).pipe(first()).subscribe(
+      full => this.provenance.loadGraph(full),
+      err => console.warn('getByIdGraphs failed', err)
+    );
+  }
   loadStory(story: any) { this.provenance.loadStory(story); }
 
   private _doLoad(url: string) {
@@ -119,6 +133,12 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
   onDataSourceChange(change: MatSelectChange) {
     const url: string = change.value;
     if (url === '__custom__') { this.showCustomInput = true; return; }
+    if (url === '__upload__') {
+      // Not a real selection — revert the dropdown and open the native file picker instead.
+      this.selectedDataUrl = this._lastPresetUrl;
+      this.fileInputRef?.nativeElement.click();
+      return;
+    }
     this.showCustomInput = false;
     const prevPresetUrl = this._lastPresetUrl;
     // Revert the select's displayed value synchronously, in the same tick as the
@@ -128,6 +148,24 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
     this._loadWithConfirm(url,
       () => { this._lastPresetUrl = url; this.selectedDataUrl = url; },
       () => {}
+    );
+  }
+
+  /** Local file upload (client-side only — no backend persistence of the raw dataset). */
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files[0];
+    input.value = ''; // allow re-selecting the same file later
+    if (!file) { return; }
+
+    const objectUrl = URL.createObjectURL(file);
+    this._loadWithConfirm(objectUrl,
+      () => {
+        if (this._lastObjectUrl) { URL.revokeObjectURL(this._lastObjectUrl); }
+        this._lastObjectUrl = objectUrl;
+        this.sessionState.setDataset(file.name);
+      },
+      () => { URL.revokeObjectURL(objectUrl); }
     );
   }
 
@@ -188,6 +226,7 @@ export class MenuBarComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this._clockInterval);
+    if (this._lastObjectUrl) { URL.revokeObjectURL(this._lastObjectUrl); }
   }
 
   startTutorial() { this.tutorialService.startMain(); }

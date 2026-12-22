@@ -1,10 +1,6 @@
 ﻿require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 require('rootpath')();
 
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-    console.error('FATAL: JWT_SECRET env var must be set in production');
-    process.exit(1);
-}
 const express = require('express');
 const app = express();
 const cors = require('cors');
@@ -12,7 +8,6 @@ const helmet = require('helmet');
 const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
-const jwt = require('_helpers/jwt');
 const errorHandler = require('_helpers/error-handler');
 
 // security headers
@@ -33,15 +28,6 @@ const rawOrigins = (process.env.CORS_ORIGIN || 'http://localhost:4200').split(',
 const allowedOrigins = rawOrigins.length === 1 ? rawOrigins[0] : rawOrigins;
 app.use(cors({ origin: allowedOrigins }));
 
-// rate limiting on auth endpoints
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 20,
-    message: { message: 'Too many requests, please try again later' }
-});
-app.use('/users/authenticate', authLimiter);
-app.use('/users/register', authLimiter);
-
 // rate limiting on AI endpoint (slow, expensive per request)
 const aiLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -50,15 +36,11 @@ const aiLimiter = rateLimit({
 });
 app.use('/ai/chat', aiLimiter);
 
-// health check (before JWT so it's always accessible)
+// health check
 app.get('/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
-
-// use JWT auth to secure the api
-app.use(jwt());
 
 // api routes
 app.use('/ai', require('./ai/ai.controller'));
-app.use('/users', require('./users/users.controller'));
 app.use('/provGraphs', require('./provGraphs/provGraphs.controller'));
 app.use('/textReports', require('./textReports/textReports.controller'));
 app.use('/stories', require('./stories/stories.controller'));
@@ -88,8 +70,5 @@ process.on('uncaughtException', (err) => {
 
 // graceful shutdown
 process.on('SIGTERM', () => {
-    server.close(() => {
-        const mongoose = require('mongoose');
-        mongoose.connection.close(false, () => process.exit(0));
-    });
+    server.close(() => process.exit(0));
 });

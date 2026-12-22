@@ -1,22 +1,4 @@
 services:
-  mongo:
-    image: mongo:6
-    restart: unless-stopped
-    expose:
-      - "27017"
-    volumes:
-      - mongo-data:/data/db
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=${MONGO_USER:-storyvis}
-      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASSWORD}
-      - MONGO_INITDB_DATABASE=storyvis
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   backend:
     build: ./backend
     restart: unless-stopped
@@ -25,15 +7,11 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4000
-      - MONGODB_URI=mongodb://${MONGO_USER:-storyvis}:${MONGO_PASSWORD}@mongo:27017/storyvis?authSource=admin
-      - JWT_SECRET=${JWT_SECRET}
       - CORS_ORIGIN=${CORS_ORIGIN:-https://${DOMAIN:-localhost}}
       - OLLAMA_HOST=${OLLAMA_HOST:-http://host.docker.internal:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
-      - INVITE_CODE=${INVITE_CODE:-}
-    depends_on:
-      mongo:
-        condition: service_healthy
+    volumes:
+      - backend-data:/backend/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
       interval: 30s
@@ -77,37 +55,8 @@ services:
       - frontend
       - backend
 
-  mongo-backup:
-    image: mongo:6
-    restart: unless-stopped
-    volumes:
-      - mongo-data:/data/db:ro
-      - ./backups:/backups
-    environment:
-      - MONGO_URI=mongodb://${MONGO_USER:-storyvis}:${MONGO_PASSWORD}@mongo:27017/storyvis?authSource=admin
-    entrypoint: >
-      /bin/sh -c "
-        while true; do
-          sleep 86400 &
-          wait $$!;
-          DATE=$$(date +%Y%m%d_%H%M%S);
-          DEST=/backups/$$DATE;
-          mkdir -p $$DEST;
-          if mongodump --uri=$$MONGO_URI --out=$$DEST; then
-            echo \"Backup completed: $$DATE\";
-          else
-            echo \"Backup FAILED: $$DATE\" >&2;
-            rm -rf $$DEST;
-          fi;
-          find /backups -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +;
-        done
-      "
-    depends_on:
-      mongo:
-        condition: service_healthy
-
 volumes:
-  mongo-data:
+  backend-data:
   caddy-data:
   caddy-config:
   caddy-logs:

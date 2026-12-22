@@ -1,26 +1,20 @@
 # StoryVis
 
-Medical imaging user study tool. Angular 10 frontend + Node.js/Express backend + MongoDB.
+Medical imaging user study tool. Angular 10 frontend + Node.js/Express backend.
 No user accounts required — all users get full access via anonymous UUID sessions.
+Saved data (graphs, stories, text reports) is stored as flat JSON files on the
+backend's disk — no database to install or run.
 
 ## Quick Start
 
-### 1. MongoDB (Docker)
-```bash
-# First time
-docker run -d -p 27017:27017 --name storyvis-mongo mongo:6
-# Subsequent runs
-docker start storyvis-mongo
-```
-
-### 2. Backend
+### 1. Backend
 ```bash
 cd backend
 npm install
 node server.js   # port 4000
 ```
 
-### 3. Frontend (dev)
+### 2. Frontend (dev)
 ```bash
 cd frontend
 yarn install   # installs all workspace packages
@@ -34,7 +28,7 @@ cd storyvis
 NODE_OPTIONS=--openssl-legacy-provider npx ng serve   # port 4200
 ```
 
-### 4. Frontend (production build)
+### 3. Frontend (production build)
 ```bash
 cd frontend/storyvis
 NODE_OPTIONS=--openssl-legacy-provider npx ng build --configuration=production
@@ -45,20 +39,19 @@ NODE_OPTIONS=--openssl-legacy-provider npx ng build --configuration=production
 
 Copy `.env.example` to `.env` at the repo root and fill in values:
 ```
-JWT_SECRET=changeme
-MONGODB_URI=mongodb://localhost:27017/storyvis
 CORS_ORIGIN=http://localhost:4200
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=llama3.2
 PORT=4000
 NODE_ENV=development
 ```
-For production, `MONGODB_URI` points to MongoDB Atlas (with real password) and `CORS_ORIGIN` to the Netlify URL.
+For production, `CORS_ORIGIN` points to the Netlify URL.
 
 ## Architecture
 
-- **Frontend**: Single-page Angular app (`/` → exploration tool). No login flow.
-- **Backend**: Express.js on port 4000. Auth middleware is a passthrough (no JWT enforcement).
+- **Frontend**: Single-page Angular app (`/` → exploration tool). No login flow — open access.
+- **Backend**: Express.js on port 4000. No auth layer; all routes open.
+- **Storage**: Saved graphs/stories/text reports are flat JSON files under `backend/data/` (see `backend/_helpers/fileStore.js`). No database server required.
 - **Session identity**: UUID stored in `localStorage` scopes all saved data per browser session.
 - **AI assistant**: Proxied to local Ollama instance (`/ai/chat`).
 
@@ -73,7 +66,6 @@ See `docker-compose.yml` and `Caddyfile` for reverse-proxy and HTTPS config.
 | Layer | Host | Config |
 |-------|------|--------|
 | Frontend | Netlify | `netlify.toml` — set `API_URL` + `DEBUG` env vars in Netlify dashboard |
-| Backend | Render | `render.yaml` — set `JWT_SECRET` + `MONGODB_URI` secret env vars in Render dashboard |
-| Database | MongoDB Atlas | Whitelist `0.0.0.0/0` for Render; use Atlas connection string for `MONGODB_URI` |
+| Backend | Render | `render.yaml` — attach a persistent disk at `backend/data` if saved data should survive redeploys (Render's default filesystem is ephemeral) |
 
 For questions: l.amabili@rug.nl

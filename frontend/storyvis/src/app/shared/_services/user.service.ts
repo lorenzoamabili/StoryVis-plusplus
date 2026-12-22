@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
 import { environment } from '../../../environments/environment';
-import { User, Provenance, Story, ProvenanceStudy, StoryStudy, TextReport, TextReportStudy } from '../_models';
+import { Provenance, Story, ProvenanceStudy, StoryStudy, TextReport, TextReportStudy } from '../_models';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -15,11 +15,6 @@ export class UserService {
             ? `${environment.apiUrl}/${resource}?IDcreator=${encodeURIComponent(idOrCreator)}`
             : `${environment.apiUrl}/${resource}/${idOrCreator}`;
     }
-
-    getAll()                  { return this.http.get<User[]>(`${environment.apiUrl}/users`); }
-    getById(id: string)       { return this.http.get<User>(this._url('users', id)); }
-    register(user: User)      { return this.http.post<User>(`${environment.apiUrl}/users/register`, user); }
-    delete(id: string)        { return this.http.delete<User>(this._url('users', id)); }
 
     getAllGraphs(IDcreator?: string)       { return this.http.get<Provenance[]>(this._url('provGraphs', IDcreator, true)); }
     getByIdGraphs(id: string)             { return this.http.get<Provenance>(this._url('provGraphs', id)); }
