@@ -16,29 +16,13 @@
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
+/* Just the one chat-level control — the panel title is already in the shared
+   panel header above. Shown only once there's a conversation to clear. */
 .ai-header {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 8px 8px 8px;
-  background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
-  border-bottom: 1px solid rgba(206, 147, 216, 0.25);
-  margin-bottom: 6px;
+  justify-content: flex-end;
+  padding: 4px 6px 0;
   flex-shrink: 0;
-}
-
-.ai-icon {
-  font-size: 18px;
-  color: #ce93d8;
-}
-
-.ai-title {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: rgba(255,255,255,0.7);
-  flex: 1;
 }
 
 .ai-clear-btn {

@@ -466,7 +466,8 @@ export class BrainvisCanvasComponent extends THREE.EventDispatcher implements On
   onHostClick(event: MouseEvent) {
     if (!event.altKey || !this.datacomicsOpen) { return; }
     const target = event.target as HTMLElement;
-    const panel = target.closest('#r0, #r1, #r2, #r3') as HTMLElement;
+    // Covers the 4 main panels (r0-r3) and the multiplePlanes split-view sub-panels.
+    const panel = target.closest('#r0, #r1, #r2, #r3, #r00, #r000, #r22, #r222, #r33, #r333') as HTMLElement;
     if (panel) {
       event.preventDefault();
       event.stopPropagation();

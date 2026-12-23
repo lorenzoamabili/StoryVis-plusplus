@@ -1,10 +1,8 @@
 <div class="bm-panel">
 
-  <!-- Header -->
-  <div class="bm-header">
-    <mat-icon class="bm-icon">bookmarks</mat-icon>
-    <span class="bm-title">Bookmarks</span>
-    <span class="bm-count">{{ bookmarks.length }}</span>
+  <!-- Count — the panel title itself is already shown in the shared panel header above. -->
+  <div class="bm-meta" *ngIf="bookmarks.length > 0">
+    <span class="bm-count">{{ bookmarks.length }} saved</span>
   </div>
 
   <!-- "You are here" indicator when current node is bookmarked -->

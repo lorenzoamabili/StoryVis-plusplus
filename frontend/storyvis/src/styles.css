@@ -1,5 +1,33 @@
 @import "~@angular/material/prebuilt-themes/indigo-pink.css";
 
+/* ── Design tokens ────────────────────────────────────────────────────────
+   The one accent used across all app chrome (toolbar, panel headers, active
+   states, focus rings). Content areas may still use their own categorical
+   colors (e.g. reflection types, the AI assistant's identity color) — those
+   are meaningful, not chrome, and are left alone.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --sv-bg-0: #1a1a2e;   /* page / canvas background */
+  --sv-bg-1: #1e1e2e;   /* dialogs, elevated surfaces */
+  --sv-bg-2: #1e2030;   /* panel strip / secondary chrome */
+  --sv-bg-3: #23273a;   /* menus */
+  --sv-bg-4: #2a2a3e;   /* select panels, highest elevation */
+
+  --sv-border: rgba(255, 255, 255, 0.1);
+  --sv-border-soft: rgba(255, 255, 255, 0.08);
+
+  --sv-text: rgba(255, 255, 255, 0.9);
+  --sv-text-dim: rgba(255, 255, 255, 0.6);
+  --sv-text-faint: rgba(255, 255, 255, 0.3);
+
+  --sv-accent: rgb(255, 200, 100);
+  --sv-accent-bg: rgba(255, 200, 100, 0.15);
+  --sv-accent-border: rgba(255, 200, 100, 0.4);
+
+  --sv-radius: 6px;
+  --sv-radius-sm: 4px;
+}
+
 html, body {
   height: 100%;
   width: 100%;

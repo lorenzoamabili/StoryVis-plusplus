@@ -4,7 +4,6 @@ import * as AMI from 'ami.js';
 import * as THREE from 'three';
 import { EventEmitter } from '@angular/core';
 import { Settings } from './utils/settings';
-import { storyVisBridge } from '@visualstorytelling/provenance-tree-visualization';
 
 export class AMIRenderer {
     protected _initialized = false;
@@ -105,16 +104,13 @@ export class AMIRenderer {
         }
     }
 
+    // Frame capture on Alt+Click is handled once, at the host level, by
+    // BrainvisCanvasComponent.onHostClick — it's gated on datacomicsOpen and
+    // covers every panel id (including multiplePlanes sub-views). This method
+    // used to *also* call slideDeck.onAdd() independently, which — since the
+    // click bubbles from here up to the host listener — added every captured
+    // frame twice. Kept as a hook for subclasses that still call super().
     protected onAltClick(event) {
-        if (event.altKey) {
-            if (this._initialized) {
-                if (storyVisBridge.slideDeck) {
-                    storyVisBridge.slideDeck.onAdd(this._canvas.provenance?.graph?.current);
-                } else {
-                    this._canvas.addFrame('datacomics', this._domID);
-                }
-            }
-        }
     }
 
     protected onShiftClick(event) {

@@ -1,9 +1,9 @@
 <div class="ai-panel">
 
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
-  <div class="ai-header">
-    <mat-icon class="ai-icon">auto_awesome</mat-icon>
-    <span class="ai-title">AI Assistant</span>
+  <!-- The panel title itself is already shown in the shared panel header above —
+       this is just the one chat-level control. -->
+  <div class="ai-header" *ngIf="history.length > 0">
     <button mat-icon-button class="ai-clear-btn" (click)="clearChat()"
             matTooltip="Clear conversation" aria-label="Clear conversation">
       <mat-icon>delete_sweep</mat-icon>

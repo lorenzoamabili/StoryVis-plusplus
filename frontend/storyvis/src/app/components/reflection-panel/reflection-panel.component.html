@@ -1,14 +1,9 @@
 <div class="rp-panel">
 
-  <!-- Header -->
-  <div class="rp-header">
-    <mat-icon class="rp-header-icon">psychology</mat-icon>
-    <span class="rp-title">Reflections</span>
-    <span class="rp-count">{{ reflections.length }}</span>
-  </div>
-
-  <!-- Type summary badges -->
+  <!-- Count + type summary badges — the panel title itself is already shown
+       in the shared panel header above. -->
   <div class="rp-summary" *ngIf="reflections.length > 0">
+    <span class="rp-count">{{ reflections.length }} total</span>
     <ng-container *ngFor="let t of types">
       <span *ngIf="countOf(t) > 0" class="rp-badge"
             [style.color]="meta[t].color"

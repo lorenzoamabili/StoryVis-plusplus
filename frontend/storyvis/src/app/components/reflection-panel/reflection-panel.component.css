@@ -4,43 +4,22 @@
   color: #eee;
 }
 
-.rp-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 8px 8px 8px;
-  border-bottom: 1px solid rgba(255,255,255,0.12);
-  margin-bottom: 6px;
-}
-
-.rp-header-icon {
-  font-size: 18px;
-  color: #ce93d8;
-}
-
-.rp-title {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: rgba(255,255,255,0.7);
-  flex: 1;
-}
-
-.rp-count {
-  font-size: 11px;
-  background: rgba(206,147,216,0.2);
-  color: #ce93d8;
-  border-radius: 10px;
-  padding: 1px 6px;
-}
-
 /* Summary badges */
 .rp-summary {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
-  padding: 0 6px 8px;
+  padding: 8px 6px;
+}
+
+.rp-count {
+  font-size: 11px;
+  background: var(--sv-accent-bg);
+  color: var(--sv-accent);
+  border-radius: 10px;
+  padding: 1px 8px;
+  margin-right: 2px;
 }
 
 .rp-badge {
@@ -72,7 +51,7 @@
 .rp-empty .rp-inline-icon {
   font-size: 14px;
   vertical-align: middle;
-  color: #ce93d8;
+  color: var(--sv-accent);
 }
 
 kbd {
@@ -146,7 +125,7 @@ kbd {
 .rp-edit-input {
   width: 100%;
   background: rgba(255,255,255,0.08);
-  border: 1px solid #ce93d8;
+  border: 1px solid var(--sv-accent);
   border-radius: 3px;
   color: #fff;
   font-size: 12px;
